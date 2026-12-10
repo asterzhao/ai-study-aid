@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library study desk</title>
+<meta name="claude:search" content="Interactive prototype of a library-run AI study assistant for postgraduate medical researchers. Shows a sign-in screen, a study hub, a cited chat, an evidence brief, flashcards with Anki export, quizzes, model and source settings, and a librarian admin view. Clean academic web app in teal and slate with light and dark themes. All content is simulated sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: fixed left rail, one working column, optional right evidence panel. Teal = library, blue = web, amber = unverified. */
+:root{--bg:#f3f6f8;--surface:#fff;--ink:#14202b;--muted:#5a6b7a;--line:#d8e0e6;--accent:#0b6b7c;--accent-ink:#fff;--accent-soft:#dcf0f3;--lib:#0b6b7c;--lib-soft:#dcf0f3;--web:#3a58b0;--web-soft:#e4e9f7;--gen:#8f5a00;--gen-soft:#fbefd5;--good:#1d7a4b;--good-soft:#dff3e8;--bad:#b3362d;--bad-soft:#fbe5e2;--display:'Newsreader',Georgia,serif;--body:'IBM Plex Sans',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141a;--surface:#141e26;--ink:#e6edf3;--muted:#92a3b2;--line:#25333e;--accent:#4fc1d3;--accent-ink:#06232a;--accent-soft:#12323a;--lib:#4fc1d3;--lib-soft:#12323a;--web:#9bb2f2;--web-soft:#1b2442;--gen:#e3b660;--gen-soft:#3a2c10;--good:#5cc38b;--good-soft:#12301f;--bad:#f08a80;--bad-soft:#3b1a17;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d141a;--surface:#141e26;--ink:#e6edf3;--muted:#92a3b2;--line:#25333e;--accent:#4fc1d3;--accent-ink:#06232a;--accent-soft:#12323a;--lib:#4fc1d3;--lib-soft:#12323a;--web:#9bb2f2;--web-soft:#1b2442;--gen:#e3b660;--gen-soft:#3a2c10;--good:#5cc38b;--good-soft:#12301f;--bad:#f08a80;--bad-soft:#3b1a17;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;font-weight:500;line-height:1.2}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.muted{color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.badge.lib{background:var(--lib-soft);color:var(--lib)}
+.badge.web{background:var(--web-soft);color:var(--web)}
+.badge.gen{background:var(--gen-soft);color:var(--gen)}
+.badge.ok{background:var(--good-soft);color:var(--good)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:60;max-width:90vw}
+.sim{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:2px 8px;display:inline-block}
+.view[hidden]{display:none}
+.vh{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.vh h2{font-size:28px}
+.vh p{margin:4px 0 0;color:var(--muted);max-width:62ch}
+.field input,.field select{width:100%;box-sizing:border-box;min-width:0;text-overflow:ellipsis}
+.quota{display:grid;gap:3px;padding:5px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;min-width:150px;text-align:left}
+.quota b{font-size:12.5px;font-weight:600;line-height:1.2}
+.quota i{display:block;height:5px;border-radius:9px;background:var(--line);overflow:hidden}
+.quota i u{display:block;height:100%;background:var(--accent);text-decoration:none}
+.quota.warn i u{background:var(--gen)}.quota.out i u{background:var(--bad)}
+.quota.warn b{color:var(--gen)}.quota.out b{color:var(--bad)}
+.meter{display:grid;gap:4px;margin-top:8px;max-width:420px;font-size:13px}
+.meter i{display:block;height:7px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i u{display:block;height:100%;background:var(--accent);text-decoration:none}
+.meter.warn i u{background:var(--gen)}.meter.out i u{background:var(--bad)}
+@media (max-width:620px){.quota{display:none}}
+</style>
+
+<!-- ============ SIGN IN ============ -->
+<style>
+#signin{min-height:100%;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg)}
+#signin .brand{background:linear-gradient(160deg,#0b4f5c,#0b6b7c 60%,#17808f);color:#eaf7f9;padding:56px 48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+#signin .brand h1{font-size:40px;max-width:14ch}
+#signin .brand p{max-width:44ch;opacity:.9;margin:14px 0 0}
+#signin .brand ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px;opacity:.92}
+#signin .brand li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:#8fe0ea;margin-right:10px}
+#signin .form{display:grid;place-content:center;padding:32px 24px}
+#signin .box{width:min(380px,100%);display:grid;gap:14px}
+#signin .box h2{font-size:26px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:600;font-size:19px}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.logo i svg{width:18px;height:18px;stroke:var(--accent-ink)}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.field{display:grid;gap:5px;font-size:13px;font-weight:500}
+.field input,.field select,.field textarea{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:400}
+@media (max-width:820px){#signin{grid-template-columns:1fr}#signin .brand{padding:32px 24px}#signin .brand h1{font-size:30px}}
+</style>
+<div id="signin">
+  <div class="brand">
+    <div class="logo" style="color:#fff"><i style="background:#ffffff22"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:#fff"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6M9 12h4"/></svg></i>Library study desk</div>
+    <div>
+      <h1>Study and research with sources you can check.</h1>
+      <p>An assistant run by your medical library. Answers cite licensed journals and a vetted list of websites, and every flashcard or quiz item shows where it came from.</p>
+    </div>
+    <ul>
+      <li>Licensed content through Scite and Consensus</li>
+      <li>Runs on the library's own models, or on your own key</li>
+      <li>Export decks straight to Anki</li>
+    </ul>
+  </div>
+  <div class="form">
+    <div class="box">
+      <h2>Sign in</h2>
+      <p class="muted" style="margin:0">Use your university account to reach licensed content.</p>
+      <button class="btn primary" id="btn-sso" style="justify-content:center;padding:11px">Continue with university SSO</button>
+      <span class="sim" style="justify-self:start">SSO is not connected yet. Planned for a later stage.</span>
+      <div class="divider">or</div>
+      <button class="btn" id="btn-demo" style="justify-content:center;padding:11px">Open the demo as a postgraduate student</button>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 0">Prototype with simulated data. Nothing you type leaves this page.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<style>
+#app{display:none;min-height:100%;grid-template-columns:232px 1fr}
+#app.on{display:grid}
+.rail{background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;box-sizing:border-box}
+.rail .logo{padding:2px 8px 16px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:0;background:none;cursor:pointer;text-align:left;width:100%;color:var(--muted);font-weight:500}
+.nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav:hover{background:var(--bg);color:var(--ink)}
+.nav[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.rail .sep{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
+.rail .foot{margin-top:auto;display:grid;gap:8px;font-size:13px}
+.main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 28px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:20}
+.top .who{display:flex;align-items:center;gap:10px;font-size:13px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px}
+.content{padding:26px 28px 56px;max-width:1180px;width:100%;box-sizing:border-box}
+.modelbtn{display:flex;align-items:center;gap:10px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--bg);cursor:pointer}
+.modelbtn .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.modelbtn small{color:var(--muted);display:block;line-height:1.1;font-size:11.5px}
+.modelbtn b{font-weight:600;font-size:13px;line-height:1.2;display:block}
+.pop{position:absolute;right:28px;top:56px;width:min(340px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px #0003;z-index:30}
+.pop[hidden]{display:none}
+.opt{display:grid;gap:2px;padding:10px;border-radius:8px;cursor:pointer;border:0;background:none;text-align:left;width:100%}
+.opt:hover{background:var(--bg)}
+.opt[aria-checked="true"]{background:var(--accent-soft)}
+.opt b{font-size:14px}.opt span{font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){
+ #app{grid-template-columns:1fr}
+ .rail{position:static;height:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);align-items:center}
+ .rail .logo,.rail .sep,.rail .foot{display:none}
+ .nav{width:auto;white-space:nowrap}
+ .top,.content{padding-left:16px;padding-right:16px}
+ .pop{right:16px}
+}
+</style>
+<div id="app">
+  <nav class="rail" aria-label="Main">
+    <div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6M9 12h4"/></svg></i>Study desk</div>
+    <button class="nav" data-go="hub"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Study hub</button>
+    <button class="nav" data-go="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask and cite</button>
+    <button class="nav" data-go="brief"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Evidence brief</button>
+    <div class="sep">Practice</div>
+    <button class="nav" data-go="cards"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>Flashcards</button>
+    <button class="nav" data-go="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg>Quiz</button>
+    <div class="sep">Manage</div>
+    <button class="nav" data-go="prefs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>Models and sources</button>
+    <button class="nav" data-go="lib"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Librarian view</button>
+    <div class="foot">
+      <button class="btn small" id="btn-theme" style="justify-content:center">Switch theme</button>
+      <span class="muted" style="font-size:12px">Prototype build with simulated data</span>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="top">
+      <div class="muted" id="crumb" style="font-size:13px">Medical Library · Postgraduate research</div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="quota" id="quota" data-go="prefs" title="Your Consensus allowance this month"><b id="qtxt"></b><i><u id="qbar"></u></i></button>
+        <button class="modelbtn" id="modelbtn" aria-haspopup="true" aria-expanded="false" title="Choose which model answers">
+          <span class="dot" id="mdot"></span><span><small>Model</small><b id="mname">Local open model</b></span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="who"><span class="avatar">AS</span><span class="muted">Demo student</span></div>
+      </div>
+      <div class="pop" id="pop" hidden role="menu"></div>
+    </header>
+
+    <main class="content">
+
+<!-- ============ HUB ============ -->
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tile{display:grid;gap:8px;text-align:left;cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:18px;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tile h3{font-size:19px}
+.tile p{margin:0;color:var(--muted);font-size:14px}
+.tile .ic{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);display:grid;place-items:center}
+.tile .ic svg{width:19px;height:19px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}
+.status{display:grid;gap:10px}
+.status div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.status div:last-child{border:0;padding:0}
+.deckrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.deckrow:last-child{border:0}
+.deckrow b{display:block}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-hub">
+  <div class="vh"><div><h2>Good afternoon, Aster</h2><p>Pick up where you left off, or start from a question, a topic, or a set of papers.</p></div></div>
+  <div class="tiles">
+    <button class="tile" data-go="chat"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><h3>Ask and cite</h3><p>Ask a question and get an answer where every claim shows its source.</p></button>
+    <button class="tile" data-go="brief"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><h3>Evidence brief</h3><p>Enter a PICO question and get a screened table of studies with citation context.</p></button>
+    <button class="tile" data-go="cards"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg></span><h3>Flashcards</h3><p>Turn a topic or brief into cards, review them here, export to Anki.</p></button>
+    <button class="tile" data-go="quiz"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg></span><h3>Quiz</h3><p>Test yourself on appraisal and trial knowledge, with cited explanations.</p></button>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h3 style="font-size:19px;margin-bottom:6px">Your decks and briefs</h3>
+      <div class="deckrow"><div><b>HFpEF: SGLT2 inhibitors</b><span class="muted" style="font-size:13px">8 cards · 3 due today · from Evidence brief</span></div><button class="btn small" data-go="cards">Review</button></div>
+      <div class="deckrow"><div><b>Critical appraisal: citation context</b><span class="muted" style="font-size:13px">5 questions · last score 4 of 5</span></div><button class="btn small" data-go="quiz">Retake</button></div>
+      <div class="deckrow"><div><b>HFpEF: SGLT2 inhibitors, PICO brief</b><span class="muted" style="font-size:13px">4 studies screened · saved yesterday</span></div><button class="btn small" data-go="brief">Open</button></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:19px;margin-bottom:12px">What is connected</h3>
+      <div class="status">
+        <div><span>Consensus</span><span class="badge ok" id="hub-cons">Connected</span></div>
+        <div><span>Scite</span><span class="badge ok">Connected</span></div>
+        <div><span>Approved websites</span><span class="badge web" id="hub-web">0 domains</span></div>
+        <div><span>Answering model</span><span class="badge lib" id="hub-model">Local</span></div>
+      </div>
+      <p class="sim" style="margin:14px 0 0">Status values are simulated.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHAT ============ -->
+<style>
+.chatgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.thread{display:grid;gap:16px;margin-bottom:14px}
+.msg.user{justify-self:end;max-width:78%;background:var(--accent);color:var(--accent-ink);padding:10px 14px;border-radius:14px 14px 4px 14px}
+.msg.bot{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.msg.bot p{margin:0 0 10px;max-width:68ch}
+.trace{font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.cite{border:0;background:var(--lib-soft);color:var(--lib);font-weight:600;font-size:11.5px;min-width:20px;height:20px;border-radius:5px;cursor:pointer;vertical-align:1px;margin:0 1px;padding:0 5px}
+.cite.web{background:var(--web-soft);color:var(--web)}
+.gen-sent{background:var(--gen-soft);border-radius:4px;padding:1px 4px}
+.msgfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.composer{position:sticky;bottom:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;box-shadow:0 6px 24px #0002}
+.composer textarea{border:0;resize:none;background:none;outline:none;min-height:42px;padding:4px 6px}
+.crow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.chip[aria-disabled="true"]{opacity:.55;cursor:not-allowed;border-style:dashed}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.suggest button{padding:6px 12px;border-radius:99px;border:1px dashed var(--line);background:none;cursor:pointer;font-size:13.5px}
+.suggest button:hover{border-color:var(--accent);color:var(--accent)}
+.side{position:sticky;top:78px;display:grid;gap:10px}
+.src{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;display:grid;gap:6px;font-size:13.5px}
+.src.hl{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.src b{font-weight:600;font-size:14px;line-height:1.35}
+.tally{display:flex;gap:6px;flex-wrap:wrap}
+.tally span{font-size:12px;padding:1px 7px;border-radius:5px;background:var(--bg)}
+.tally .s{color:var(--good)}.tally .c{color:var(--bad)}
+.snip{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:8px}
+.notice{background:var(--gen-soft);color:var(--gen);border-radius:8px;padding:9px 12px;font-size:13.5px;margin-bottom:12px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin-right:4px;animation:bl 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.25}}
+@media (max-width:980px){.chatgrid{grid-template-columns:1fr}.side{position:static}}
+</style>
+<section class="view" id="v-chat" hidden>
+  <div class="vh"><div><h2>Ask and cite</h2><p>Answers are built from the sources you switch on. Claims without a licensed or approved source are marked as unverified.</p></div><span class="sim">Simulated responses and citation counts</span></div>
+  <div class="chatgrid">
+    <div>
+      <div id="notice"></div>
+      <div class="suggest" id="suggest"></div>
+      <div class="thread" id="thread"></div>
+      <div class="composer">
+        <textarea id="q" rows="2" placeholder="Ask about a topic, a trial, or a claim you want to check"></textarea>
+        <div class="crow">
+          <div class="chips" id="srcchips"></div>
+          <button class="btn primary small" id="send">Ask</button>
+        </div>
+      </div>
+    </div>
+    <aside class="side" aria-label="Sources for this answer"><h3 style="font-size:17px">Sources in this answer</h3><div id="srclist" style="display:grid;gap:10px"></div></aside>
+  </div>
+</section>
+
+<!-- ============ EVIDENCE BRIEF ============ -->
+<style>
+.pico{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tablewrap{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;font-weight:600}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{font-variant-numeric:tabular-nums}
+.res[hidden]{display:none}
+.steps{display:grid;gap:6px;font-size:14px;margin:14px 0 0}
+.steps div{display:flex;gap:8px;align-items:center;color:var(--muted)}
+.steps div.done{color:var(--ink)}
+.steps div::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}
+.steps div.done::before{background:var(--good);border-color:var(--good)}
+</style>
+<section class="view" id="v-brief" hidden>
+  <div class="vh"><div><h2>Evidence brief</h2><p>Write the question in PICO form. The assistant searches Consensus, checks citation context in Scite, screens studies against your question, and drafts a brief.</p></div><span class="sim">Sample content. Figures need checking against the papers.</span></div>
+  <div class="card">
+    <div class="pico">
+      <label class="field">Population<input id="p-p" value="Adults with heart failure and preserved ejection fraction"></label>
+      <label class="field">Intervention<input id="p-i" value="SGLT2 inhibitor"></label>
+      <label class="field">Comparison<input id="p-c" value="Placebo"></label>
+      <label class="field">Outcome<input id="p-o" value="Cardiovascular death or heart failure hospitalisation"></label>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" id="build">Build brief</button><span class="muted" style="align-self:center;font-size:13px">Uses the model and sources chosen in the top bar and settings.</span></div>
+    <div class="steps" id="bsteps" hidden></div>
+  </div>
+  <div class="res" id="bres" style="display:grid;gap:14px;margin-top:14px">
+    <div class="card">
+      <h3 style="font-size:19px;margin-bottom:6px">Screened studies</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Study</th><th>Population</th><th class="num">Participants</th><th>Primary result</th><th>Citation context</th><th>Screen</th></tr></thead>
+        <tbody id="btbody"></tbody>
+      </table></div>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">Citation context shows supporting, mentioning and contrasting citations. The counts here are placeholders.</p>
+    </div>
+    <div class="card">
+      <h3 style="font-size:19px;margin-bottom:6px">Draft synthesis</h3>
+      <p style="max-width:70ch;margin:0 0 8px">Two large randomised trials enrolled patients with an ejection fraction above 40%. Both reported a lower risk of the composite of cardiovascular death or heart failure hospitalisation with an SGLT2 inhibitor than with placebo, and the benefit was driven mainly by fewer hospitalisations.
+        <button class="cite" data-brief-src="1">1</button><button class="cite" data-brief-src="2">2</button></p>
+      <p style="max-width:70ch;margin:0 0 8px"><b>Limits.</b> Cardiovascular death alone was not significantly lower in the individual trials. Trials in reduced ejection fraction were kept as context only because they fall outside the stated population.</p>
+      <div class="msgfoot"><button class="btn small" data-go="cards" id="b2c">Make flashcards from this brief</button><button class="btn small" data-go="quiz">Make a quiz</button><button class="btn small" id="copybrief">Copy brief as text</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FLASHCARDS ============ -->
+<style>
+.cardgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.gen{min-width:0}
+.fc{perspective:1200px;min-height:300px}
+.fcface{min-height:300px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;cursor:pointer;box-sizing:border-box}
+.fcface .q{font-family:var(--display);font-size:25px;line-height:1.3;max-width:34ch}
+.fcface .q mark{background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:0 6px}
+.fcface .hint{font-size:13px;color:var(--muted)}
+.fcface.back{background:var(--accent-soft);border-color:var(--accent)}
+.fcmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.rate button{padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;display:grid;gap:2px;font-size:14px}
+.rate button small{font-weight:400;color:var(--muted);font-size:11.5px}
+.rate button:hover{border-color:var(--accent)}
+.rate[hidden]{display:none}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.gen{display:grid;gap:12px}
+@media (max-width:980px){.cardgrid{grid-template-columns:1fr}}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.modal .card{width:min(720px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.modal textarea{width:100%;box-sizing:border-box;min-height:200px;font:12.5px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);white-space:pre}
+</style>
+<section class="view" id="v-cards" hidden>
+  <div class="vh"><div><h2>Flashcards</h2><p>Cards are drafted from licensed sources first. Each card shows its origin, so you can check it before you trust it.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="export">Export to Anki</button></div></div>
+  <div class="cardgrid">
+    <div>
+      <div class="fcmeta" style="margin-bottom:8px"><b id="deckname">HFpEF: SGLT2 inhibitors</b><span class="muted" id="cnt"></span></div>
+      <div class="bar" style="margin-bottom:12px"><i id="prog" style="width:0"></i></div>
+      <div class="fc"><div class="fcface" id="face" tabindex="0" role="button" aria-label="Flip card"></div></div>
+      <div class="rate" id="rate" hidden>
+        <button data-r="1">Again<small>1 min</small></button><button data-r="2">Hard<small>1 day</small></button><button data-r="3">Good<small>3 days</small></button><button data-r="4">Easy<small>7 days</small></button>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">Space flips the card. Keys 1 to 4 rate it. Scheduling shown here is an example.</p>
+    </div>
+    <div class="card gen">
+      <h3 style="font-size:19px">Generate cards</h3>
+      <label class="field">Build from<select id="g-src"><option value="brief">Saved evidence brief</option><option value="topic">A topic</option><option value="list">Reading list</option></select></label>
+      <div id="g-detail" class="muted" style="font-size:13.5px"></div>
+      <label class="field">Card style<select id="g-style"><option>Mixed (Q&amp;A and cloze)</option><option>Q&amp;A only</option><option>Cloze only</option></select></label>
+      <label class="field">Number of cards<select id="g-n"><option>8</option><option>15</option><option>30</option></select></label>
+      <label class="field">Allowed content<select><option>Licensed and approved only</option><option>Also general knowledge</option></select></label>
+      <button class="btn primary" id="gen">Generate cards</button>
+      <div class="steps" id="gsteps" hidden></div>
+    </div>
+  </div>
+  <div class="modal" id="exmodal" hidden role="dialog" aria-modal="true" aria-label="Export to Anki">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="font-size:21px">Export to Anki</h3><button class="btn small" id="exclose">Close</button></div>
+      <p class="muted" style="margin:0">One file for the whole deck. Basic and cloze cards are mapped to the right Anki note types by the header lines. Use File, then Import in a recent version of Anki.</p>
+      <textarea id="extext" readonly aria-label="Anki import text"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="excopy">Copy CSV text</button><button class="btn" id="exapkg">Download .apkg</button></div>
+      <p class="sim" style="justify-self:start">Browser downloads are off in this preview. Copy the text and save it as a .txt or .csv file. The .apkg package would be built on the server.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<style>
+.qwrap{max-width:760px;display:grid;gap:14px}
+.qtext{font-family:var(--display);font-size:23px;line-height:1.3}
+.choices{display:grid;gap:8px;margin:14px 0}
+.choice{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px 14px;border:1px solid var(--line);background:var(--surface);border-radius:10px;cursor:pointer;width:100%}
+.choice:hover{border-color:var(--accent)}
+.choice .k{width:24px;height:24px;border-radius:6px;background:var(--bg);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.choice.right{border-color:var(--good);background:var(--good-soft)}
+.choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.expl{border-left:4px solid var(--accent);background:var(--bg);padding:12px 14px;border-radius:0 10px 10px 0;display:grid;gap:8px}
+.score{font-family:var(--display);font-size:54px;line-height:1}
+</style>
+<section class="view" id="v-quiz" hidden>
+  <div class="vh"><div><h2>Quiz</h2><p>Questions on trial results and appraisal, with explanations that cite the source.</p></div></div>
+  <div class="qwrap card" id="quizbox"></div>
+</section>
+
+<!-- ============ MODELS & SOURCES ============ -->
+<style>
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.prof{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.prof[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.prof h3{font-size:19px}
+.srcrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.srcrow:last-child{border:0}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{appearance:none;width:42px;height:24px;border-radius:99px;background:var(--line);margin:0;cursor:pointer;transition:background .15s}
+.switch input:checked{background:var(--accent)}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked::after{transform:translateX(18px)}
+.switch input:disabled{opacity:.5;cursor:not-allowed}
+</style>
+<section class="view" id="v-prefs" hidden>
+  <div class="vh"><div><h2>Models and sources</h2><p>Choose what answers your questions and what it may read. The library sets the limits. You choose within them.</p></div></div>
+  <h3 style="font-size:19px;margin-bottom:10px">Answering model</h3>
+  <div class="profiles" id="profiles"></div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="font-size:19px;margin-bottom:4px">Sources</h3>
+    <div id="srcsettings"></div>
+  </div>
+</section>
+
+<!-- ============ LIBRARIAN ============ -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:13px;color:var(--muted)}
+.libgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.addrow input{flex:1;min-width:160px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.flag{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:6px;margin-top:10px;font-size:14px}
+@media (max-width:980px){.libgrid{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-lib" hidden>
+  <div class="vh"><div><h2>Librarian view</h2><p>Manage the websites the assistant may use, set content policy, and review items students have flagged.</p></div><span class="sim">Sample figures</span></div>
+  <div class="kpis">
+    <div class="kpi"><b>1,284</b><span>questions this week</span></div>
+    <div class="kpi"><b>3,910</b><span>cards generated</span></div>
+    <div class="kpi"><b>12</b><span>users above 80% of Consensus allowance</span></div>
+    <div class="kpi"><b id="kflag">3</b><span>items flagged for review</span></div>
+    <div class="kpi"><b>78%</b><span>answers on local models</span></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="srcrow" style="padding-top:0"><div><b>Allow licensed content on non-local models</b><div class="muted" style="font-size:13px;max-width:60ch">Off keeps Scite and Consensus results on the library workstation. Turn on only if your licence terms allow sending them to an outside endpoint.</div></div><label class="switch"><input type="checkbox" id="policy" aria-label="Allow licensed content on non-local models"></label></div>
+    <div class="srcrow"><div><b>Consensus allowance per user</b><div class="muted" style="font-size:13px;max-width:60ch">Set by the library subscription: 500 per user per month. Students see their remaining count in the top bar.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge lib">500 / month</span><button class="btn small" id="nearlim">Demo: set my use to 495</button><button class="btn small" id="resetlim">Reset demo</button></div></div>
+    <div class="srcrow" style="padding-bottom:0"><div><b>Show "unverified" label on general-knowledge text</b><div class="muted" style="font-size:13px">Recommended. Students see which statements lack a source.</div></div><label class="switch"><input type="checkbox" checked disabled aria-label="Always label unverified text"></label></div>
+  </div>
+  <div class="libgrid">
+    <div class="card">
+      <h3 style="font-size:19px">Approved websites</h3>
+      <div class="tablewrap"><table><thead><tr><th>Domain</th><th>Type</th><th></th></tr></thead><tbody id="domains"></tbody></table></div>
+      <form class="addrow" id="adddom"><input id="newdom" placeholder="example.org" aria-label="New domain"><select id="newtype" aria-label="Type" style="padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"><option>Guideline body</option><option>Database</option><option>Journal</option><option>Society</option></select><button class="btn primary small" type="submit">Add domain</button></form>
+    </div>
+    <div class="card">
+      <h3 style="font-size:19px">Flagged items</h3>
+      <div id="flags"></div>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ---------- sample data (all simulated) ---------- */
+const SRC=[
+ {id:1,prov:'consensus',kind:'lib',title:'Empagliflozin in Heart Failure with a Preserved Ejection Fraction',auth:'Anker SD, et al.',ref:'N Engl J Med, 2021',tally:[38,402,5],snip:'Our results align with the reduction in heart failure hospitalisation seen with empagliflozin when ejection fraction was above 40%.'},
+ {id:2,prov:'scite',kind:'lib',title:'Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction',auth:'Solomon SD, et al.',ref:'N Engl J Med, 2022',tally:[44,367,3],snip:'Benefit was consistent with the earlier preserved-fraction trial and extended to patients with mildly reduced fraction.'},
+ {id:3,prov:'consensus',kind:'lib',title:'SGLT2 inhibitors in patients with heart failure: a meta-analysis of five randomised trials',auth:'Vaduganathan M, et al.',ref:'Lancet, 2022',tally:[61,289,2],snip:'Pooled estimates show a lower risk of the composite outcome across the ejection fraction range.'},
+ {id:4,prov:'web',kind:'web',title:'2022 AHA/ACC/HFSA Guideline for the Management of Heart Failure',auth:'Heidenreich PA, et al.',ref:'ahajournals.org · approved website',tally:null,snip:'SGLT2 inhibitors can be beneficial in heart failure with mildly reduced or preserved ejection fraction (class 2a).'}
+];
+const SENT=[
+ {t:'Two large randomised trials support SGLT2 inhibitors when ejection fraction is above 40%. In EMPEROR-Preserved, empagliflozin lowered the composite of cardiovascular death or heart failure hospitalisation by about 21% (hazard ratio 0.79)',r:[1]},
+ {t:'and DELIVER found a similar effect with dapagliflozin (hazard ratio 0.82).',r:[2]},
+ {t:'A pooled analysis of five trials found a consistent reduction in the same composite across the ejection fraction range.',r:[3]},
+ {t:'In both trials the benefit came mainly from fewer heart failure hospitalisations. Cardiovascular death on its own was not significantly lower.',r:[1,2]},
+ {t:'The 2022 AHA/ACC/HFSA guideline rates SGLT2 inhibitors class 2a for heart failure with mildly reduced or preserved ejection fraction.',r:[4]},
+ {t:'Proposed mechanisms include osmotic diuresis, natriuresis and improved myocardial energetics, but these are still debated.',gen:true}
+];
+const DECK0=[
+ {t:'qa',q:'Which trial tested empagliflozin in heart failure with preserved ejection fraction, and what was the hazard ratio for the primary composite?',a:'EMPEROR-Preserved. Hazard ratio 0.79 for cardiovascular death or heart failure hospitalisation.',s:1,tag:'trials'},
+ {t:'cloze',q:'DELIVER tested {{dapagliflozin}} in patients with left ventricular ejection fraction above {{40%}}.',s:2,tag:'trials'},
+ {t:'qa',q:'In EMPEROR-Preserved, which component drove the primary outcome?',a:'A lower rate of heart failure hospitalisation. Cardiovascular death alone was not significantly reduced.',s:1,tag:'outcomes'},
+ {t:'qa',q:'What class of recommendation does the 2022 AHA/ACC/HFSA guideline give SGLT2 inhibitors in HFpEF?',a:'Class 2a.',s:4,tag:'guidelines'},
+ {t:'cloze',q:'DAPA-HF tested dapagliflozin in heart failure with {{reduced}} ejection fraction and reported a hazard ratio of {{0.74}}.',s:null,tag:'trials'},
+ {t:'qa',q:'What did the five-trial meta-analysis of SGLT2 inhibitors show across the ejection fraction range?',a:'A consistent reduction in cardiovascular death or heart failure hospitalisation.',s:3,tag:'meta-analysis'},
+ {t:'qa',q:'Which adverse effect do clinicians counsel about most often with SGLT2 inhibitors?',a:'Genital mycotic infection. Euglycaemic ketoacidosis is rare but important.',s:null,tag:'safety'},
+ {t:'qa',q:'What does a "contrasting" citation statement in Scite tell you?',a:'A later paper reports evidence that disagrees with the cited work. Read it before relying on the original claim.',s:null,tag:'appraisal'}
+];
+const QUIZ=[
+ {q:'What hazard ratio did EMPEROR-Preserved report for cardiovascular death or heart failure hospitalisation?',o:['0.62','0.79','0.95','1.10'],c:1,e:'Empagliflozin gave a hazard ratio of 0.79 against placebo for the primary composite.',s:1},
+ {q:'A Scite "contrasting" citation on a trial paper most likely means:',o:['The paper was retracted','A citing paper reports evidence that disagrees with its claim','The paper has been cited by a review','The citing paper used a different statistical test'],c:1,e:'Contrasting statements flag disagreement with the cited claim. They do not by themselves show the original is wrong, so read the context.',s:null},
+ {q:'Which outcome was not significantly lower on its own in the preserved-fraction trials?',o:['Heart failure hospitalisation','Total heart failure events','Cardiovascular death','The primary composite'],c:2,e:'The composite benefit was driven mainly by fewer hospitalisations. Cardiovascular death alone did not reach significance.',s:2},
+ {q:'Under the 2022 AHA/ACC/HFSA guideline, SGLT2 inhibitors in HFpEF carry which recommendation?',o:['Class 1','Class 2a','Class 2b','Class 3'],c:1,e:'The guideline gives a class 2a recommendation for mildly reduced or preserved ejection fraction.',s:4},
+ {q:'Why did the brief keep DAPA-HF and EMPEROR-Reduced as context only?',o:['They were not randomised','They enrolled patients with reduced ejection fraction, outside the stated population','They had no placebo arm','They used a different drug class'],c:1,e:'Screening is against the PICO. Both trials enrolled reduced ejection fraction, so they do not answer the HFpEF question directly.',s:null}
+];
+const BRIEF=[
+ {n:'EMPEROR-Preserved',p:'HF, EF above 40%',N:'5,988',r:'HR 0.79 for CV death or HF hospitalisation',t:[38,402,5],ok:true,src:1},
+ {n:'DELIVER',p:'HF, EF above 40%',N:'6,263',r:'HR 0.82 for worsening HF or CV death',t:[44,367,3],ok:true,src:2},
+ {n:'DAPA-HF',p:'HF, EF 40% or below',N:'4,744',r:'HR 0.74 for worsening HF or CV death',t:[52,510,4],ok:false},
+ {n:'EMPEROR-Reduced',p:'HF, EF 40% or below',N:'3,730',r:'HR 0.75 for CV death or HF hospitalisation',t:[41,333,2],ok:false}
+];
+const MODELS={
+ local:{name:'Local open model',short:'Local',where:'Library AI workstation',note:'Prompts and licensed content stay on library hardware.',fields:[['Server address','http://ai-workstation.lib.example:11434/v1'],['Model','Select a model installed on the workstation']]},
+ inst:{name:'Institutional endpoint',short:'Institutional',where:'Library-managed API gateway',note:'Managed by the library. Content is sent to the endpoint provider.',fields:[['Gateway address','https://ai-gateway.lib.example/v1'],['Model','Chosen by the library']]},
+ byok:{name:'Personal API key',short:'Personal key',where:'Your own key, any OpenAI-compatible service',note:'Your key stays in this browser session and is never stored by the library.',fields:[['Service address','https://api.example.com/v1'],['API key','',"password"],['Model name','']]}
+};
+const SRCSET=[
+ {k:'consensus',n:'Consensus',d:'Peer-reviewed papers, searched by meaning',lic:true},
+ {k:'scite',n:'Scite',d:'Papers with citation context: supporting, mentioning, contrasting',lic:true},
+ {k:'web',n:'Approved websites',d:'Guidelines and reference sites on the library list',lic:false},
+ {k:'gen',n:'General knowledge',d:'The model\'s own knowledge. Always marked as unverified.',lic:false}
+];
+let DOMAINS=[['ncbi.nlm.nih.gov/pubmed','Database'],['ahajournals.org','Journal'],['escardio.org','Society'],['who.int','Guideline body'],['nice.org.uk','Guideline body'],['cochranelibrary.com','Database'],['cdc.gov','Guideline body']];
+let FLAGS=[
+ {id:1,what:'Flashcard: "Which adverse effect do clinicians counsel about most often…"',why:'Wants a citation. Marked general knowledge.',by:'Student, MD-PhD'},
+ {id:2,what:'Quiz question 3, ejection fraction categories',why:'Option wording unclear.',by:'Student, residency'},
+ {id:3,what:'Answer on SGLT2 mechanism',why:'Mechanism sentence is unverified. Suggest adding a review article.',by:'Student, MSc'}
+];
+
+/* ---------- state ---------- */
+const S={view:'hub',model:'local',on:{scite:true,consensus:true,web:true,gen:true},policy:false,msgs:[{full:true,q:'What is the evidence for SGLT2 inhibitors in heart failure with preserved ejection fraction?'}],deck:DECK0.slice(),i:0,flip:false,qi:0,qa:[],qans:null,cq:{used:137,limit:500}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+function limitHit(){return S.cq.used>=S.cq.limit}
+function eff(k){ if(k==='gen'||k==='web') return S.on[k]; if(k==='consensus'&&limitHit()) return false; return S.on[k] && (S.model==='local'||S.policy) }
+function lockedLic(k){return ((k==='scite'||k==='consensus') && S.model!=='local' && !S.policy) || (k==='consensus'&&limitHit())}
+function useConsensus(n){if(eff('consensus')){S.cq.used=Math.min(S.cq.limit,S.cq.used+(n||1));renderQuota();return true}return false}
+function renderQuota(){const q=S.cq,left=q.limit-q.used,pct=q.used/q.limit*100,cls=left<=0?'out':pct>=90?'warn':'';
+ const b=$('#quota');b.className='quota '+cls;$('#qtxt').textContent=left<=0?'Consensus: limit reached':'Consensus: '+left+' of '+q.limit+' left';$('#qbar').style.width=pct+'%';
+ const h=$('#hub-cons');if(h){h.textContent=left<=0?'Limit reached':left+' searches left';h.className='badge '+(left<=0?'bad':pct>=90?'gen':'ok')}
+ if(S.view==='prefs')renderPrefs();if(S.view==='chat')renderChat();if(S.view==='lib')renderLib()}
+
+/* ---------- navigation ---------- */
+const TITLES={hub:'Study hub',chat:'Ask and cite',brief:'Evidence brief',cards:'Flashcards',quiz:'Quiz',prefs:'Models and sources',lib:'Librarian view'};
+function go(v){S.view=v;$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);$$('.nav').forEach(b=>b.toggleAttribute('aria-current',false));$$('.nav').forEach(b=>{if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ $('#crumb').textContent='Medical Library · '+TITLES[v];$('#pop').hidden=true;window.scrollTo(0,0);
+ if(v==='chat')renderChat();if(v==='cards')renderCard();if(v==='quiz')renderQuiz();if(v==='prefs')renderPrefs();if(v==='lib')renderLib();if(v==='hub')renderHub()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go)}});
+$('#btn-sso').onclick=()=>{toast('SSO is not connected in this prototype. Opening the demo.');enter()};
+$('#btn-demo').onclick=enter;
+function enter(){$('#signin').style.display='none';$('#app').classList.add('on');go('hub')}
+$('#btn-theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
+
+/* ---------- model popover ---------- */
+function renderModel(){const m=MODELS[S.model];$('#mname').textContent=m.name;$('#hub-model').textContent=m.short;
+ $('#pop').innerHTML=Object.entries(MODELS).map(([k,v])=>`<button class="opt" role="menuitemradio" aria-checked="${k===S.model}" data-m="${k}"><b>${v.name}</b><span>${v.where}</span><span>${v.note}</span></button>`).join('')+`<button class="opt" data-go="prefs"><span>Open model and source settings</span></button>`}
+$('#modelbtn').onclick=e=>{e.stopPropagation();const p=$('#pop');p.hidden=!p.hidden;$('#modelbtn').setAttribute('aria-expanded',!p.hidden)};
+document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!e.target.closest('#modelbtn'))$('#pop').hidden=true;const o=e.target.closest('[data-m]');if(o)setModel(o.dataset.m)});
+function setModel(k){S.model=k;renderModel();$('#pop').hidden=true;if(S.view==='chat')renderChat();if(S.view==='prefs')renderPrefs();toast('Answering model: '+MODELS[k].name)}
+
+/* ---------- hub ---------- */
+function renderHub(){$('#hub-web').textContent=DOMAINS.length+' domains'}
+
+/* ---------- chat ---------- */
+const SUGG=['What is the evidence for SGLT2 inhibitors in HFpEF?','Summarise contrasting evidence on this claim','Which guideline covers this?'];
+function renderChat(){
+ $('#suggest').innerHTML=SUGG.map((s,i)=>`<button data-s="${i}">${esc(s)}</button>`).join('');
+ $('#srcchips').innerHTML=SRCSET.map(s=>{const lock=lockedLic(s.k);return `<button class="chip" data-chip="${s.k}" aria-pressed="${eff(s.k)}" ${lock?'aria-disabled="true" title="Not available right now"':''}>${s.n}${s.k==='consensus'&&!lock?' · '+(S.cq.limit-S.cq.used)+' left':''}${lock?' (locked)':''}</button>`}).join('');
+ $('#notice').innerHTML=(limitHit()?`<div class="notice">You have used all ${S.cq.limit} Consensus searches for this month. Answers now draw on Scite, approved websites and general knowledge. The allowance resets next month.</div>`:'')+((S.model!=='local'&&!S.policy)?`<div class="notice">You are using ${esc(MODELS[S.model].name)}. Library policy keeps Scite and Consensus results on the local model, so answers draw only on approved websites and general knowledge. Switch to the local model for licensed content.</div>`:'');
+ const th=$('#thread');th.innerHTML='';
+ S.msgs.forEach((m,mi)=>{
+  th.insertAdjacentHTML('beforeend',`<div class="msg user">${esc(m.q)}</div>`);
+  if(m.pending){th.insertAdjacentHTML('beforeend',`<div class="msg bot"><span class="dots"><span></span><span></span><span></span></span></div>`);return}
+  th.insertAdjacentHTML('beforeend',m.full?botFull(mi):botNote(m))});
+ renderSrcList();
+}
+function trace(){const used=SRCSET.filter(s=>eff(s.k)).map(s=>s.n);return `<div class="trace"><span class="badge lib">${esc(MODELS[S.model].short)} model</span><span>Searched: ${used.length?used.join(', '):'nothing enabled'}</span></div>`}
+function botFull(mi){
+ const parts=[];let any=false;
+ SENT.forEach(s=>{
+  if(s.gen){if(!eff('gen'))return;any=true;parts.push(`<span class="gen-sent">${s.t}</span> <span class="badge gen">Unverified</span>`);return}
+  const refs=s.r.filter(id=>eff(SRC.find(x=>x.id===id).prov));
+  if(!refs.length)return;any=true;
+  parts.push(s.t+' '+refs.map(id=>`<button class="cite ${SRC.find(x=>x.id===id).kind==='web'?'web':''}" data-cite="${id}" aria-label="Source ${id}">${id}</button>`).join(''));
+ });
+ if(!any)return `<div class="msg bot">${trace()}<p>No sources are switched on, so there is nothing to build an answer from. Turn on at least one source below the question box.</p></div>`;
+ const html=parts.map(p=>/<\/span> <span class="badge/.test(p)||/class="cite/.test(p)?p:p).join(' ');
+ return `<div class="msg bot">${trace()}<p>${html}</p><div class="msgfoot"><button class="btn small" data-go="cards">Make flashcards</button><button class="btn small" data-go="quiz">Quiz me on this</button><button class="btn small" data-go="brief">Open as evidence brief</button></div></div>`}
+function botNote(m){return `<div class="msg bot">${trace()}<p>This prototype returns a fixed example. In the full build, your question would be sent to the model you chose, with Consensus and Scite searched through their MCP connections and web results limited to the approved list.</p><p class="muted" style="font-size:13.5px">Try one of the suggested questions to see a complete cited answer.</p></div>`}
+function renderSrcList(){
+ const last=[...S.msgs].reverse().find(m=>m.full&&!m.pending);
+ const list=last?SRC.filter(s=>eff(s.prov)):[];
+ $('#srclist').innerHTML=list.length?list.map(s=>`<div class="src" id="src-${s.id}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="badge ${s.kind}">${s.kind==='lib'?'Library · '+(s.prov==='scite'?'Scite':'Consensus'):'Approved web'}</span><span class="muted" style="font-size:12px">[${s.id}]</span></div><b>${esc(s.title)}</b><span class="muted">${esc(s.auth)} · ${esc(s.ref)}</span>${s.tally?`<div class="tally"><span class="s">${s.tally[0]} supporting</span><span>${s.tally[1]} mentioning</span><span class="c">${s.tally[2]} contrasting</span></div>`:''}<div class="snip">${esc(s.snip)}<br><i style="font-size:11.5px">Simulated citing statement</i></div></div>`).join(''):`<p class="muted" style="font-size:14px">No sources to show.</p>`}
+function ask(q,full){useConsensus(1);const m={q,full,pending:true};S.msgs.push(m);renderChat();setTimeout(()=>{m.pending=false;renderChat();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})},900)}
+document.addEventListener('click',e=>{
+ const s=e.target.closest('[data-s]');if(s){ask(SUGG[+s.dataset.s],+s.dataset.s===0)}
+ const c=e.target.closest('[data-cite]');if(c){const el=$('#src-'+c.dataset.cite);if(el){$$('.src').forEach(x=>x.classList.remove('hl'));el.classList.add('hl');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+ const ch=e.target.closest('[data-chip]');if(ch){const k=ch.dataset.chip;if(lockedLic(k)){toast('Held back by library policy for this model.');return}S.on[k]=!S.on[k];renderChat()}
+});
+$('#send').onclick=()=>{const v=$('#q').value.trim();if(!v){toast('Type a question first.');return}$('#q').value='';ask(v,false)};
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#send').click()}});
+
+/* ---------- evidence brief ---------- */
+function steps(el,list,done){el.hidden=false;el.innerHTML=list.map(x=>`<div>${x}</div>`).join('');const ds=[...el.children];let i=0;const t=setInterval(()=>{if(i<ds.length)ds[i++].classList.add('done');else{clearInterval(t);done()}},520)}
+function renderBrief(){$('#btbody').innerHTML=BRIEF.map(b=>`<tr><td><b>${b.n}</b></td><td>${b.p}</td><td class="num">${b.N}</td><td>${b.r}</td><td class="num" style="white-space:nowrap">${b.t[0]} / ${b.t[1]} / ${b.t[2]}</td><td>${b.ok?'<span class="badge ok">Included</span>':'<span class="badge gen">Context only</span>'}</td></tr>`).join('')}
+$('#build').onclick=()=>{if(limitHit()&&S.on.consensus){toast('Monthly Consensus limit reached. The brief needs a Consensus search.');return}useConsensus(1);$('#bres').hidden=true;$('#build').disabled=true;steps($('#bsteps'),['Running 1 Consensus search for matching trials','Checking citation context in Scite','Screening studies against the PICO','Drafting the synthesis with '+MODELS[S.model].name],()=>{$('#bres').hidden=false;$('#build').disabled=false;toast('Brief ready (simulated)')})};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-brief-src]');if(c){go('chat');setTimeout(()=>{const el=$('#src-'+c.dataset.briefSrc);if(el){el.classList.add('hl');el.scrollIntoView({block:'center'})}},50)}});
+$('#copybrief').onclick=()=>copyText(BRIEF.map(b=>`${b.n} (n=${b.N}): ${b.r} [${b.ok?'included':'context only'}]`).join('\n'),'Brief copied');
+
+/* ---------- flashcards ---------- */
+function clozeFront(q){return esc(q).replace(/\{\{(.+?)\}\}/g,'<mark>[…]</mark>')}
+function clozeBack(q){return esc(q).replace(/\{\{(.+?)\}\}/g,'<mark>$1</mark>')}
+function srcBadge(id){if(!id)return '<span class="badge gen">General knowledge · unverified</span>';const s=SRC.find(x=>x.id===id);return `<span class="badge ${s.kind}">${s.kind==='lib'?'Library · '+(s.prov==='scite'?'Scite':'Consensus'):'Approved web'} · [${id}]</span>`}
+function renderCard(){
+ const d=S.deck,n=d.length;
+ if(S.i>=n){$('#face').className='fcface';$('#face').innerHTML=`<div><div class="q">Deck complete.</div><p class="muted">You rated ${n} cards. Review again, or export the deck to Anki.</p></div><div><button class="btn primary" id="again">Review again</button></div>`;$('#rate').hidden=true;$('#prog').style.width='100%';$('#cnt').textContent=n+' of '+n;$('#again').onclick=e=>{e.stopPropagation();S.i=0;S.flip=false;renderCard()};return}
+ const c=d[S.i];$('#cnt').textContent=(S.i+1)+' of '+n;$('#prog').style.width=(S.i/n*100)+'%';
+ const f=$('#face');f.className='fcface'+(S.flip?' back':'');
+ const front=c.t==='cloze'?clozeFront(c.q):esc(c.q);
+ const back=c.t==='cloze'?clozeBack(c.q):esc(c.a);
+ f.innerHTML=`<div class="fcmeta"><span class="muted" style="font-size:13px">${c.t==='cloze'?'Cloze':'Question'} · ${esc(c.tag)}</span>${srcBadge(c.s)}</div><div class="q">${S.flip?back:front}</div><div class="hint">${S.flip?'How well did you recall it?':'Click or press space to reveal'}</div>`;
+ $('#rate').hidden=!S.flip}
+$('#face').onclick=()=>{if(S.i<S.deck.length){S.flip=!S.flip;renderCard()}};
+$$('#rate button').forEach(b=>b.onclick=()=>{S.i++;S.flip=false;renderCard()});
+document.addEventListener('keydown',e=>{if(S.view!=='cards'||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();$('#face').click()}if(S.flip&&'1234'.includes(e.key))S.i++,S.flip=false,renderCard()});
+$('#gen').onclick=()=>{if($('#g-src').value==='topic')useConsensus(1);$('#gen').disabled=true;steps($('#gsteps'),['Reading the brief and its sources','Drafting cards with '+MODELS[S.model].name,'Checking each card against its source','Tagging cards by topic'],()=>{$('#gen').disabled=false;S.deck=DECK0.slice();S.i=0;S.flip=false;renderCard();$('#gsteps').hidden=true;toast('Deck generated (simulated)')})};
+function genDetail(){const v=$('#g-src').value,d=$('#g-detail');
+ if(v==='brief')d.innerHTML='HFpEF: SGLT2 inhibitors · 4 studies · saved yesterday.<br>Uses the saved results, so it costs no Consensus search.';
+ else if(v==='topic')d.innerHTML='<label class="field">Topic<input id="g-topic" value="SGLT2 inhibitors in HFpEF"></label><span>Uses 1 Consensus search.</span>';
+ else d.innerHTML='Cardiology reading list · 12 papers.<br>Uses the saved list, so it costs no Consensus search.'}
+$('#g-src').onchange=genDetail;genDetail();
+function ankiText(){
+ const rows=S.deck.map(c=>{
+  const src=c.s?(()=>{const s=SRC.find(x=>x.id===c.s);return s.title+' ('+s.ref+')'})():'General knowledge, unverified';
+  let k=0;
+  if(c.t==='cloze')return ['Cloze','Study desk::HFpEF SGLT2',c.q.replace(/\{\{(.+?)\}\}/g,(m,x)=>'{{c'+(++k)+'::'+x+'}}'),'Source: '+src,c.tag].join('\t');
+  return ['Basic','Study desk::HFpEF SGLT2',c.q,c.a+'<br><small>Source: '+src+'</small>',c.tag].join('\t')});
+ return '#separator:tab\n#html:true\n#notetype column:1\n#deck column:2\n#tags column:5\n'+rows.join('\n')}
+$('#export').onclick=()=>{$('#extext').value=ankiText();$('#exmodal').hidden=false;$('#excopy').focus()};
+$('#exclose').onclick=()=>$('#exmodal').hidden=true;
+$('#exmodal').addEventListener('click',e=>{if(e.target.id==='exmodal')e.target.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#exmodal').hidden=true});
+$('#excopy').onclick=()=>copyText($('#extext').value,'Copied. Paste into a .txt file and import in Anki.');
+$('#exapkg').onclick=()=>toast('The .apkg package would be built on the server in the full version.');
+function copyText(t,msg){try{navigator.clipboard.writeText(t).then(()=>toast(msg),()=>fallback())}catch(_){fallback()}
+ function fallback(){const x=$('#extext');if(x&&!$('#exmodal').hidden){x.select();toast('Select all and copy with Ctrl or Cmd+C.')}else toast('Copy is blocked in this preview.')}}
+
+/* ---------- quiz ---------- */
+function renderQuiz(){
+ const b=$('#quizbox');
+ if(S.qi>=QUIZ.length){const sc=S.qa.filter(x=>x).length;b.innerHTML=`<div class="muted">Quiz finished</div><div class="score">${sc} of ${QUIZ.length}</div><p style="margin:0">${sc>=4?'Strong result. Make flashcards from the questions you missed.':'Review the explanations, then retake the quiz.'}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="qre">Retake</button><button class="btn" data-go="cards">Make flashcards from missed items</button></div>`;$('#qre').onclick=()=>{S.qi=0;S.qa=[];S.qans=null;renderQuiz()};return}
+ const q=QUIZ[S.qi],a=S.qans;
+ b.innerHTML=`<div class="fcmeta"><span class="muted">Question ${S.qi+1} of ${QUIZ.length}</span><span class="badge lib">Postgraduate level</span></div><div class="bar"><i style="width:${S.qi/QUIZ.length*100}%"></i></div>
+ <div class="qtext">${esc(q.q)}</div>
+ <div class="choices">${q.o.map((o,i)=>`<button class="choice ${a===null?'':i===q.c?'right':i===a?'wrong':''}" data-ch="${i}" ${a!==null?'disabled':''}><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+ ${a!==null?`<div class="expl"><b>${a===q.c?'Correct.':'Not quite.'}</b><span>${esc(q.e)}</span><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${srcBadge(q.s)}<button class="btn small" id="flagq">Flag this question</button></div></div><div><button class="btn primary" id="qnext">${S.qi===QUIZ.length-1?'See score':'Next question'}</button></div>`:''}`;
+ $$('.choice').forEach(c=>c.onclick=()=>{S.qans=+c.dataset.ch;S.qa[S.qi]=S.qans===q.c;renderQuiz()});
+ if(a!==null){$('#qnext').onclick=()=>{S.qi++;S.qans=null;renderQuiz()};$('#flagq').onclick=()=>{FLAGS.push({id:Date.now(),what:'Quiz question '+(S.qi+1)+': '+q.q.slice(0,50)+'…',why:'Flagged from the quiz.',by:'Demo student'});$('#flagq').disabled=true;toast('Sent to the librarian review queue')}}}
+
+/* ---------- settings ---------- */
+function renderPrefs(){
+ $('#profiles').innerHTML=Object.entries(MODELS).map(([k,m])=>`<div class="prof" ${k===S.model?'aria-current="true"':''}>
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${m.name}</h3>${k===S.model?'<span class="badge ok">In use</span>':''}</div>
+  <span class="muted" style="font-size:13.5px">${m.where}. ${m.note}</span>
+  ${m.fields.map(f=>`<label class="field">${f[0]}<input type="${f[2]||'text'}" value="${esc(f[1])}" ${k==='local'&&f[0]==='Model'||k==='inst'&&f[0]==='Model'?'disabled':''} ${f[2]==='password'?'placeholder="Paste your key"':''} autocomplete="off"></label>`).join('')}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-test="${k}">Test connection</button>${k!==S.model?`<button class="btn primary small" data-m="${k}">Use this model</button>`:''}</div></div>`).join('');
+ $('#srcsettings').innerHTML=SRCSET.map(s=>{const lock=lockedLic(s.k);return `<div class="srcrow"><div><b>${s.n}</b> ${s.lic?'<span class="badge lib">Licensed</span>':''}${lock?' <span class="badge gen">Held back for this model</span>':''}<div class="muted" style="font-size:13.5px">${s.d}</div>${s.k==='consensus'?(()=>{const q=S.cq,pc=q.used/q.limit*100;return `<div class="meter ${q.used>=q.limit?'out':pc>=90?'warn':''}"><span>${q.used} of ${q.limit} searches used this month. Your limit is ${q.limit} per month. It resets monthly.</span><i><u style="width:${pc}%"></u></i></div>`})():''}</div><label class="switch"><input type="checkbox" data-sw="${s.k}" ${S.on[s.k]?'checked':''} ${lock?'disabled':''} aria-label="${s.n}"></label></div>`}).join('')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-test]');if(t)toast('Connection test is simulated: '+MODELS[t.dataset.test].name+' reachable.')});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-sw]');if(s){S.on[s.dataset.sw]=s.checked;toast(s.checked?'Source on':'Source off')}});
+
+/* ---------- librarian ---------- */
+function renderLib(){
+ $('#policy').checked=S.policy;
+ $('#domains').innerHTML=DOMAINS.map((d,i)=>`<tr><td>${esc(d[0])}</td><td><span class="badge web">${esc(d[1])}</span></td><td style="text-align:right"><button class="btn small" data-rm="${i}">Remove</button></td></tr>`).join('');
+ $('#flags').innerHTML=FLAGS.length?FLAGS.map(f=>`<div class="flag"><b>${esc(f.what)}</b><span class="muted">${esc(f.why)} · ${esc(f.by)}</span><div style="display:flex;gap:8px"><button class="btn small" data-fix="${f.id}">Mark resolved</button></div></div>`).join(''):'<p class="muted">Nothing waiting for review.</p>';
+ $('#kflag').textContent=FLAGS.length}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r){DOMAINS.splice(+r.dataset.rm,1);renderLib();toast('Domain removed from the approved list')}
+ const f=e.target.closest('[data-fix]');if(f){FLAGS=FLAGS.filter(x=>String(x.id)!==f.dataset.fix);renderLib();toast('Marked resolved')}});
+$('#adddom').onsubmit=e=>{e.preventDefault();const v=$('#newdom').value.trim().toLowerCase().replace(/^https?:\/\//,'');if(!/^[a-z0-9.-]+\.[a-z]{2,}/.test(v)){toast('Enter a domain such as example.org');return}DOMAINS.push([v,$('#newtype').value]);$('#newdom').value='';renderLib();toast('Domain added to the approved list')};
+$('#nearlim').onclick=()=>{S.cq.used=495;renderQuota();toast('Your Consensus use is now 495 of 500')};
+$('#resetlim').onclick=()=>{S.cq.used=137;renderQuota();toast('Demo count reset')};
+$('#policy').onchange=e=>{S.policy=e.target.checked;toast(S.policy?'Licensed content may now go to non-local models':'Licensed content stays on local models')};
+
+renderModel();renderBrief();renderHub();renderQuota();
+</script>
+</body>
+</html>
